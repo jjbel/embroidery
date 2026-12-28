@@ -760,7 +760,10 @@ def trace(p, debug=False, photo=None, force=None):
     mi = mot[np.clip(((R[:, 1] + R[:, 3]) / 2).astype(int), 0, H - 1), np.clip(((R[:, 0] + R[:, 2]) / 2).astype(int), 0, W - 1)]
     if p in EDGE:
         w_ = EDGE[p]; bad = {i for i, s_ in enumerate(ndi.find_objects(mot), 1) if s_ and (s_[0].stop < w_ or s_[1].stop < w_ or s_[0].start > H - w_ or s_[1].start > W - w_)}
-        keep = ~np.isin(mi, list(bad)); R, ci, mi = R[keep], ci[keep], mi[keep]
+        keep = ~np.isin(mi, list(bad))
+        far_ = np.minimum.reduce([np.minimum(R[:, 0], R[:, 2]), np.minimum(R[:, 1], R[:, 3]), W - np.maximum(R[:, 0], R[:, 2]), H - np.maximum(R[:, 1], R[:, 3])])
+        keep &= ~((far_ < w_) & (R[:, 4] > Cs[..., 0].mean() + 6) & (R[:, 6] < 3))                          # the photo's pale, bluish rim
+        R, ci, mi = R[keep], ci[keep], mi[keep]
         inkpaths = [v_ for v_ in inkpaths if mot[min(max(int(v_[0][len(v_[0]) // 2][1]), 0), H - 1), min(max(int(v_[0][len(v_[0]) // 2][0]), 0), W - 1)] not in bad]
     tm = np.zeros(len(R))
     for i in np.unique(mi):
