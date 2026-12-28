@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ajji’s Embroidery Book</title>
 <meta name="description" content="A great-grandmother’s book of embroidery patterns, traced from her ink and sewn again thread by thread.">
 <meta name="theme-color" content="#7c1f22">
@@ -12,14 +12,15 @@
 </head>
 <body>
 <canvas id="stage" aria-label="Embroidered cloths on a washing line"></canvas>
+<div id="flame" aria-hidden="true"><i></i></div>
 <header>
   <button id="menu" aria-expanded="false" aria-controls="index">All pages</button>
-  <span id="where" aria-live="polite"></span>
+  <button id="lamp" aria-pressed="false" title="Lamplight (L)">Lamp</button>
 </header>
-<main id="pages"></main>
+<main><aside id="label" aria-live="polite"></aside><div id="rail"></div></main>
 <nav id="hud" aria-label="Zoom">
   <button id="less" aria-label="Zoom out">−</button><span id="mag">×1</span><button id="in" aria-label="Zoom in">+</button>
-  <button id="out">Back to the line</button>
+  <button id="out">See it all</button>
 </nav>
 <div id="tip" hidden></div>
 <div id="index" hidden></div>
