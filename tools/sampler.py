@@ -150,7 +150,7 @@ def main():
         p, q, c = (int(a[0]), int(a[1])), (int(a[2]), int(a[3])), tuple(int(pal[int(a[4])][i:i + 2], 16) for i in (5, 3, 1))
         if a[5] == 8: cv2.circle(cov, p, int(a[2] - a[0]), 255, -1); cv2.circle(im, p, int(a[2] - a[0]), c, -1, cv2.LINE_AA)
         else: cv2.line(cov, p, q, 255, 8); cv2.line(im, p, q, tuple(int(v * .6) for v in c), max(2, int(8 * a[6])), cv2.LINE_AA); cv2.line(im, p, q, c, max(1, int(5 * a[6])), cv2.LINE_AA)
-    cv2.imwrite(ROOT + "/data/sampler.cov.png", cv2.resize(cov, (W // 4, H // 4), interpolation=cv2.INTER_AREA)); cv2.imwrite(ROOT + "/img/sampler_thumb.webp", cv2.resize(im, (360, int(360 * H / W)), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 82])
+    cv2.imwrite(ROOT + "/img/sampler_thumb.webp", cv2.resize(im, (360, int(360 * H / W)), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 82])
     if len(sys.argv) > 1: cv2.imwrite(sys.argv[1], im)
     n = np.bincount(A[:, 5].astype(int), minlength=20); json.dump(dict(page="sampler", w=W, h=H, ink=0, stitches=len(rec), sp=G, cloth="#e0d6c4", threads=pal, use=np.bincount(A[:, 4].astype(int), minlength=len(pal)).tolist(), kinds={k: int(n[v]) for k, v in TYPES.items() if n[v]}, cells=cells), open(ROOT + "/data/sampler.json", "w"))
     print("sampler", len(rec), "stitches", len(pal), "threads")

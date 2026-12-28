@@ -409,11 +409,13 @@ def segment(col, name=''):
     return np.where((out == 0) & (k > 0) & (j[0] < 9), out[j[1][0], j[1][1]], out).astype(np.int32), cloth, dE, T, far
 
 
-def trace(p, debug=False, photo=None, force=None):
-    name = p if photo is not None else f"{p:02d}"
+def trace(p, debug=False, photo=None, force=None, art=None):
+    name = p if isinstance(p, str) else f"{p:02d}"
     if photo is not None:
         col = photo; scan = np.full_like(col, 255); p = sum(map(ord, name))
         h, w = col.shape[:2]; W, H = w * S, h * S
+    elif art is not None:                                                   # (colours, clean lines) from colour.py: already in register
+        col, scan = art; h, w = col.shape[:2]; W, H = w * S, h * S; p = sum(map(ord, name)) if isinstance(p, str) else p
     else:
         col = cv2.imread(BOOK + f"Colour Version/{p:02d}.png")
         h, w = col.shape[:2]; W, H = w * S, h * S
@@ -426,7 +428,7 @@ def trace(p, debug=False, photo=None, force=None):
     ink = ndi.binary_opening(ink, iterations=1) | (dark > 0.55)
     ink[:6], ink[-6:], ink[:, :6], ink[:, -6:] = 0, 0, 0, 0
 
-    col, shift, inside = align(col, ink) if photo is None else (col, 0.0, np.ones((h, w), bool))
+    col, shift, inside = align(col, ink) if photo is None and art is None else (col, 0.0, np.ones((h, w), bool))
     if not inside.all():                                                    # trim to what both versions show
         r, c = np.flatnonzero(inside.mean(1) > .85), np.flatnonzero(inside.mean(0) > .85)
         y0, y1, x0, x1 = r[0], r[-1] + 1, c[0], c[-1] + 1
@@ -791,10 +793,6 @@ def trace(p, debug=False, photo=None, force=None):
     meta = dict(page=name, w=W, h=H, ink=len(ir), stitches=len(rec), sp=SP, cloth="#%02x%02x%02x" % tuple(int(round(min(max(v, 0), 1) * 255)) for v in c0),
                 threads=["#%02x%02x%02x" % tuple(v) for v in rgb], use=cnt[od].tolist(), kinds={k: int(kinds[v]) for k, v in TYPES.items() if kinds[v]})
     json.dump(meta, open(ROOT + f"/data/{name}.json", "w"))
-    # coverage map for shadows / puckers in the cloth
-    cov = np.zeros((H, W), np.uint8)
-    for r_ in R: cv2.line(cov, (int(r_[0]), int(r_[1])), (int(r_[2]), int(r_[3])), 255, 5) if r_[7] != 8 else cv2.circle(cov, (int(r_[0]), int(r_[1])), int(r_[8]), 255, -1)
-    cv2.imwrite(ROOT + f"/data/{name}.cov.png", cv2.resize(cov, (W // 4, H // 4), interpolation=cv2.INTER_AREA))
     # vector file: coloured shapes under Ajji's line
     v = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><title>Ajji\'s embroidery book, page {name}</title><rect width="{W}" height="{H}" fill="{meta["cloth"]}"/><g stroke="none">']
     fcol = {}

@@ -147,7 +147,7 @@ void main(){
     float d = length((vP - vec2(clamp(s, cap, L2 - cap), 0.)) * vec2(hw / max(cap, .1), 1.)) - hw;
     cov = smoothstep(px * .7, -px * .7, d);
     float k = clamp(s / max(L2, .1), 0., 1.);
-    bool rope = vKind == 3 || vKind == 4 || vKind == 17 || vKind == 12;
+    bool rope = vKind == 3 || vKind == 4 || vKind == 17 || vKind == 12 || vKind >= 18;
     float rise = cos(k * 3.1416) * mix(.42, .16, smoothstep(12., 90., len));
     col = yarn(base, clamp(vP.y / hw, -1., 1.), s, U, rise, hw, px, rope ? 2.3 : 5.5, L, h);
     float e = min(s, L2 - s); float tiny = max(smoothstep(.25, 1.2, px / hw), rope ? .75 : 0.); col *= mix(mix(.52, .82, tiny), 1., smoothstep(-hw * .4, hw * 1.7, e));  // it dives into the cloth

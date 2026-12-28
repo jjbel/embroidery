@@ -44,6 +44,10 @@ SPEC = {
     "30": dict(gap=20, poly=[[(.0, .55), (.262, .55), (.262, .98), (.0, .98)]], drop=[(0, .965, 1, 1), (0, 0, .012, .2)], turn=[(.80, .73, 90)]), "31": dict(bands=[.258, .53, .79]),
     "32": dict(gap=20, poly=[[(.0, .60), (.43, .60), (.43, .96), (.0, .96)]]), "33": dict(gap=20), "34": dict(gap=26),
     "35": dict(gap=20, drop=[(0, .965, 1, 1)], poly=[[(.455, .0), (1, .0), (1, .52), (.86, .59), (.64, .59), (.645, .485), (.455, .505)]]), "36": dict(gap=26), "37": dict(gap=26), "38": dict(gap=20, poly=[[(.52, .0), (1, .0), (1, 1), (.52, 1)]]),
+    "39": dict(bands=[.265, .455, .60, .80]), "40": dict(gap=20), "41": dict(gap=26), "42": dict(gap=20, poly=[[(.0, .0), (.40, .0), (.40, 1), (.0, 1)], [(.72, .58), (1, .58), (1, 1), (.72, 1)], [(.72, .0), (1, .0), (1, .52), (.79, .52), (.72, .42)], [(.40, .2), (.72, .2), (.79, .53), (.79, 1), (.40, 1)]]),
+    "43": dict(gap=20, poly=[[(0.0, .0), (0.585, .0), (0.585, 1), (0.0, 1)], [(0.585, .0), (1, .0), (1, 1), (0.585, 1)]]), "44": dict(bands=[.265, .565, .725]), "45": dict(bands=[.325, .585, .845]), "46": dict(bands=[.225, .465, .63]), "47": dict(gap=12, poly=[[(0.0, .0), (0.205, .0), (0.205, 1), (0.0, 1)], [(0.205, .0), (0.42, .0), (0.42, 1), (0.205, 1)], [(0.42, .0), (1, .0), (1, 1), (0.42, 1)]]),
+    "48": dict(gap=20, poly=[[(.6, .0), (1, .0), (1, .28), (.6, .28)], [(.0, .19), (.6, .19), (.6, .3), (1, .3), (1, 1), (.0, 1)]]), "49": dict(gap=8, poly=[[(.425, .17), (.95, .17), (.95, .37), (.425, .37)], [(.0, .0), (.425, .0), (.425, .37), (.6, .37), (.6, .495), (.0, .495)], [(.0, .495), (1, .495), (1, 1), (.0, 1)]]),
+    "50": dict(gap=20), "51": dict(one=1), "52": dict(one=1), "53": dict(one=1), "54": dict(gap=20, poly=[[(0.0, .0), (0.468, .0), (0.468, 1), (0.0, 1)], [(0.468, .0), (1, .0), (1, 1), (0.468, 1)]]), "55": dict(one=1), "56": dict(gap=20, poly=[[(0.0, .0), (0.617, .0), (0.617, 1), (0.0, 1)], [(0.617, .0), (1, .0), (1, 1), (0.617, 1)]]), "57": dict(one=1),
     "sampler": dict(one=1), "title": dict(one=1), "title-chain": dict(one=1), "title-cross": dict(one=1), "title-knot": dict(one=1),
 }
 
@@ -202,7 +206,31 @@ def spread(masks, best, pane, rounds=14):
                 if j != i: y, x = pos[j]; occ[y:y + m.shape[0], x:x + m.shape[1]] |= m
             D = ndi.distance_transform_edt(np.pad(~occ, 1)).astype(np.float32)[1:-1, 1:-1]; a, b = masks[i].shape
             y, x, _ = clearance(D, *C[i], *pos[i], a, b, H2, W2, 9 if r < 10 else 4); pos[i] = (y, x)
-    return H2, W2, pos
+    return H2, W2, stretch(masks, pos, H2, W2, pane)
+
+
+def stretch(masks, pos, H, W, pane):
+    """centre the arrangement and draw it out to the edges, as far as nothing touches"""
+    def free(q):
+        occ = room(H, W, pane)
+        for (y, x), m in zip(q, masks):
+            if y < 0 or x < 0 or y + m.shape[0] > H or x + m.shape[1] > W: return False
+            o = occ[y:y + m.shape[0], x:x + m.shape[1]]
+            if (o & m).any(): return False
+            o |= m
+        return True
+    if not free(pos): return pos
+    for ax, L in ((1, W), (0, H)):
+        s = np.array([m.shape[ax] for m in masks]); p = np.array([q[ax] for q in pos]); c = p + s / 2; lo, hi = p.min(), (p + s).max(); edge = 2 if hi - lo < L - 4 else 0
+        for f in np.arange(1.7, .99, -.05):
+            c2 = (c - (lo + hi) / 2) * f; a, b = (c2 - s / 2).min(), (c2 + s / 2).max()
+            if b - a > L - 2 * edge: continue
+            done = False
+            for sh in (0, 2, 4, 7, 10, 14, 18):                             # middle, or a little to the right to clear the label
+                v = np.round(c2 - s / 2 + (L - a - b) / 2 + (sh if ax else -sh)).astype(int); q = [(y, int(w)) if ax else (int(w), x) for (y, x), w in zip(pos, v)]
+                if free(q): pos = q; done = True; break
+            if done: break
+    return pos
 
 
 def arrange(name, debug=None):
@@ -274,7 +302,7 @@ def picture(m, r, A, g, hh=460, only=None):
 if __name__ == "__main__":
     a = sys.argv[1:]; dbg = a.pop(0)[8:] if a and a[0].startswith("--debug=") else None
     from concurrent.futures import ProcessPoolExecutor
-    names = a or sorted(k for k in json.load(open(ROOT + "/data/index.json")) if os.path.exists(f"{ROOT}/data/{k}.bin"))
+    names = a or sorted(k for k in json.load(open(ROOT + "/data/index.json")) if os.path.exists(f"{ROOT}/data/{k}.bin") and k not in ("alphabet", "wreaths", "kasuti", "ilkal", "night"))      # those bring their own layouts
     arrange(names[0], dbg)                                                          # compiles once, before the others start
     with ProcessPoolExecutor(8) as ex:
         for s in ex.map(arrange, names, [dbg] * len(names)): print(s, flush=True)

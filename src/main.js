@@ -78,11 +78,11 @@ class Page {
   }
   place(now) {                                                     // choose the arrangement that suits the window, and send every motif to its place
     if (!this.sheet) return;
-    const m = this.m, d = this.def, bx = d.hoop ? (wide ? [.02, .98, .025, .915] : [.02, .98, .09, .74]) : wide ? [.02, .98, .028, .972] : [.02, .98, 62 / H, 1 - 112 / H];
+    const m = this.m, d = this.def, bx = d.hoop ? (wide ? [.02, .98, .025, .915] : [.02, .98, .09, .74]) : wide ? [.02, .98, .028, .972] : [.02, .98, 62 / H, 1 - (this.low = under(this)) / H];
     const bw = (bx[1] - bx[0]) * vw, bh = (bx[3] - bx[2]) * VH, oy = (1 - bx[2] - bx[3]) / 2 * VH, fit = l => Math.min(bw / l.w, bh / l.h), full = [vw * 1.06 + .4, VH * 1.075];
     let l = m.layouts.reduce((a, b) => fit(b) > fit(a) ? b : a); const home = this.mode !== 'thread' && this.def.views !== false; if (home) l = { w: this.rot ? m.h : m.w, h: this.rot ? m.w : m.h, at: m.groups.map(([x, y]) => this.rot ? [m.h - y, x, 90] : [x, y, 0]) };
     if (d.hoop) { const [cx, cy, w, h] = m.groups[0], pad = 1.17; l = { w: w * pad, h: h * pad, at: [[w * pad / 2, h * pad / 2, 0]] }; }
-    const s = this.s = fit(l), u = this.sheet.u; this.hw = l.w * s / 2; this.hh = l.h * s / 2;
+    const s = this.s = d.bleed && wide ? Math.max(fit(l), Math.min(vw * 1.015 / l.w, VH / l.h)) : fit(l), u = this.sheet.u; this.hw = l.w * s / 2; this.hh = l.h * s / 2;
     this.goal = l.at.map(([x, y, a, k = 1], j) => [m.groups[j][0], m.groups[j][1], (x - l.w / 2) * s, oy - (y - l.h / 2) * s, a * Math.PI / 180, k * s]);
     if (d.hoop) {                                                  // the round cloth sits in its hoop, on a satin tablecloth
       const a = this.hw * 1.02, b = Math.min(this.hh * 1.12, bh / 2 * .98); this.sheet.size.set(a * 2, b * 2); this.sheet.mesh.position.y = 0; for (const o of [this.ink, this.thr, this.sheet.mesh, this.hoop, this.hoopSh]) o.position.y = oy; this.goal.forEach(q => q[3] -= oy);
@@ -126,7 +126,7 @@ class Page {
 const pages = PAGES.filter(p => p.compose || index[p.id]).map((p, i) => new Page(p, i));
 
 // ---------------------------------------------------------------------------------------------- the woven label in the corner
-const fmt = n => n.toLocaleString('en-IN'), touch = matchMedia('(pointer: coarse)').matches; let more = false, tucked = innerWidth < 700, cur = 0, told = null;
+const fmt = n => n.toLocaleString('en-IN'), touch = matchMedia('(pointer: coarse)').matches; let more = false, tucked = innerWidth < innerHeight * 1.05, cur = 0, told = null;
 function tell(p) {
   told = p; const d = p.def, m = p.m, kinds = Object.entries(m.kinds || {}).filter(([k, n]) => STITCHES[k] && n), shown = d.all ? kinds.filter(([k]) => m.cells[STITCHES[k].code]).sort((a, b) => STITCHES[a[0]].code - STITCHES[b[0]].code) : kinds.sort((a, b) => b[1] - a[1]).slice(0, 7);
   const views = d.views === false ? '' : `<div class="views" role="group" aria-label="Show"><button data-mode="thread">Stitches</button><button data-mode="ink">Ajji’s page</button>${d.noCol ? '' : '<button data-mode="col">Mom’s colours</button>'}</div>`;
@@ -137,7 +137,9 @@ function tell(p) {
       <div class="skeins" aria-label="Threads used">${m.threads.map((c, k) => `<button data-col="${k}" style="--c:${c}" aria-label="Thread ${c}"></button>`).join('')}</div>${list(shown)}
       <label class="sew"><span>Unpick</span><input type="range" min="0" max="1000" value="${p.prog * 1000}" aria-label="How much is sewn"><span>Sew</span></label></div>`}</div>`;
   label.classList.toggle('tucked', tucked); label.classList.toggle('opening', !!d.hint); press(p); p.range = $('input[type=range]', label);
+  if (!wide && !d.hoop) for (const q of pages) if (q.sheet && q.low !== under(q)) q.place();
 }
+const under = p => !wide && told === p && !tucked ? Math.min(label.offsetHeight + 24, H * .58) : 112;      // on a phone the cloth makes room for an open label
 const list = (a, all) => `<ul class="kinds${all ? ' all' : ''}" aria-label="Stitches used">${a.map(([k, n]) => `<li><button data-kind="${STITCHES[k].code}" title="${STITCHES[k].how}">${STITCHES[k].name}<i>${fmt(n)}</i></button></li>`).join('')}</ul>`;
 function press(p) { label.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === p.mode)); label.querySelectorAll('[data-variant]').forEach(b => b.setAttribute('aria-pressed', b.dataset.variant === (p.src || p.def.id))); label.querySelectorAll('[data-kind],[data-col]').forEach(b => b.setAttribute('aria-pressed', !!p.pin && (p.pin.kind === +b.dataset.kind || p.pin.col === +b.dataset.col))); }
 const resew = p => { p.free(); p.hold = false; p.prog = 0; p.load(); };
