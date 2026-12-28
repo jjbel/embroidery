@@ -1,0 +1,7 @@
+# the scans, Mom's full-size pictures and the reference books stay on this computer:
+# some belong to other people, and one is too big for GitHub
+source/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
